@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>La Cripta - Historias de Terror</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* 🎨 VARIABLES DE DISEÑO (Atmósfera de Terror) */
+        :root {
+            --bg-pure: #000000;
+            --bg-card: #0c0c0e;
+            --bg-nav: #050506;
+            --accent-blood: #b30000;
+            --accent-glow: rgba(179, 0, 0, 0.15);
+            --text-bone: #e2e8f0;
+            --text-ghost: #94a3b8;
+            --border-dark: #1e1e24;
+            --radius-md: 12px;
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        /* 👁️ RESET Y ESTILOS GENERALES */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-pure);
+            color: var(--text-bone);
+            font-family: var(--font-main);
+            overflow-x: hidden;
+            padding-bottom: 140px; /* Espacio para el menú y el reproductor de audio */
+        }
+
+        /* Cambiar barra de scroll para las galerías horizontales */
+        ::-webkit-scrollbar {
+            height: 4px;
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-blood);
+            border-radius: 10px;
+        }
+
+        /* 🕯️ EFECTOS DE AMBIENTE (Parpadeo de bombilla rota) */
+        .ambient-flicker {
+            animation: flicker 4s infinite;
+        }
+        @keyframes flicker {
+            0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% { opacity: 0.99; }
+            20%, 21.999%, 63%, 63.999%, 65%, 69.999% { opacity: 0.4; filter: drop-shadow(0 0 5px var(--accent-blood)); }
+        }
+
+        /* 📱 CONTENEDORES DE VISTAS */
+        .view-section {
+            display: none;
+            padding: 16px;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .view-section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* HEADER SUPERIOR */
+        .app-header {
+            background: linear-gradient(to bottom, #050506, transparent);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .app-logo {
+            font-weight: 900;
+            font-size: 1.3rem;
+            color: var(--accent-blood);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* HEADER HERO BANNER */
+        .hero-banner {
+            width: 100%;
+            height: 220px;
+            border-radius: var(--radius-md);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-dark);
+        }
+        .hero-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.4) contrast(1.2);
+        }
+        .hero-content {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            padding: 16px;
+            background: linear-gradient(to top, rgba(0,0,0,1), transparent);
+            width: 100%;
+        }
+
+        /* 🗂️ DISEÑO DE GALERÍAS (Estilo Netflix) */
+        .gallery-container {
+            margin-bottom: 24px;
+        }
+        .gallery-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .gallery-row {
+            display: flex;
+            gap: 14px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            snap-type: x mandatory;
+        }
+
+        /* TARJETAS MULTIMEDIA */
+        .card-item {
+            flex: 0 0 140px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-dark);
+            position: relative;
+            snap-align: start;
+            transition: transform 0.2s;
+        }
+        .card-item:active {
+            transform: scale(0.97);
+        }
+        .card-img-wrapper {
+            width: 100%;
+            height: 160px;
+            position: relative;
+            background: #111;
+        }
+        .card-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.7);
+        }
+        .card-info {
+            padding: 8px;
+        }
+        .card-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        /* Badges e Iconos flotantes */
+        .badge-vip {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: var(--accent-blood);
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            box-shadow: 0 0 8px rgba(179,0,0,0.6);
+        }
+        .media-icon-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        /* 🎧 REPRODUCTOR DE PODCAST FIJADO (Mini-Player) */
+        .audio-mini-player {
+            position: fixed;
+            bottom: 66px; /* Justo arriba del menú inferior */
+            left: 12px;
+            right: 12px;
+            background: rgba(12, 12, 14, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-dark);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            display: none; /* Se activa dinámicamente */
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 90;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.8);
+        }
+        .audio-mini-player.active {
+            display: flex;
+        }
+
+        /* 📱 MENÚ DE NAVEGACIÓN INFERIOR (TABS) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background-color: var(--bg-nav);
+            border-top: 1px solid var(--border-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            z-index: 100;
+        }
+        .nav-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-ghost);
+            font-size: 0.65rem;
+            gap: 4px;
+            flex: 1;
+            height: 100%;
+            transition: color 0.2s;
+        }
+        .nav-tab.active {
+            color: var(--accent-blood);
+            filter: drop-shadow(0 0 4px var(--accent-glow));
+        }
+
+        /* ELEMENTOS COMUNES INTERNOS (Botones, inputs) */
+        .btn-blood {
+            background: var(--accent-blood);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-blood:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .search-bar {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-dark);
+            padding: 12px;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+        }
+        .search-bar:focus {
+            outline: 1px solid var(--accent-blood);
+        }
+
+        /* PANTALLA COMPLETA DE LECTURA / REPRODUCTOR DE VIDEO */
+        .reader-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-pure);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .reader-modal.active {
+            display: flex;
+        }
+
+        /* GAMIFICACIÓN: Tarjeta de perfil */
+        .profile-card {
+            background: linear-gradient(135deg, #0c0c0e 0%, #170202 100%);
+            border: 1px solid var(--border-dark);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="app-logo ambient-flicker">La Cripta</div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 4px; background: #111; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border-dark);">
+                <i data-lucide="shield" style="width:14px; height:14px; color:var(--accent-blood);"></i>
+                <span id="user-puntos" style="font-size:0.75rem; font-weight:700;">0</span>
+            </div>
+        </div>
+    </header>
+
+    <section id="view-home" class="view-section active">
+        <div class="hero-banner" onclick="openMedia('hero', 'story')">
+            <img class="hero-img" src="https://images.unsplash.com/photo-1509248961158-e54f6934749c?q=80&w=600" alt="Destacado">
+            <div class="hero-content">
+                <span style="font-size:0.6rem; background:var(--accent-blood); padding:2px 6px; border-radius:4px; font-weight:900;">RECOMENDADO</span>
+                <h2 style="font-size:1.1rem; margin:4px 0 2px 0;">El Huésped del Sótano 3</h2>
+                <p style="font-size:0.7rem; color:var(--text-ghost);">No abras la puerta aunque escuches tu propia voz.</p>
+            </div>
+        </div>
+
+        <div class="gallery-container">
+            <div class="gallery-title"><i data-lucide="mic" style="color:var(--accent-blood); width:18px;"></i> Relatos en Audio</div>
+            <div class="gallery-row" id="gallery-podcasts">
+                </div>
+        </div>
+
+        <div class="gallery-container">
+            <div class="gallery-title"><i data-lucide="video" style="color:var(--accent-blood); width:18px;"></i> Archivos Encontrados (Metraje)</div>
+            <div class="gallery-row" id="gallery-videos">
+                </div>
+        </div>
+
+        <div class="gallery-container">
+            <div class="gallery-title"><i data-lucide="book-open" style="color:var(--accent-blood); width:18px;"></i> Manuscritos Prohibidos</div>
+            <div class="gallery-row" id="gallery-stories">
+                </div>
+        </div>
+    </section>
+
+    <section id="view-explore" class="view-section">
+        <input type="text" id="search-input" class="search-bar" placeholder="Buscar psicofonías, entes, leyendas..." oninput="filtrarExploracion()">
+        
+        <div style="display:flex; gap:8px; margin-bottom:20px; overflow-x:auto; padding-bottom:6px;">
+            <button class="btn-blood" style="background:#111; border:1px solid var(--border-dark); font-size:0.75rem; padding:6px 12px;" onclick="filtrarCategoria('all')">Todo</button>
+            <button class="btn-blood" style="background:#111; border:1px solid var(--border-dark); font-size:0.75rem; padding:6px 12px;" onclick="filtrarCategoria('paranormal')">Paranormal</button>
+            <button class="btn-blood" style="background:#111; border:1px solid var(--border-dark); font-size:0.75rem; padding:6px 12px;" onclick="filtrarCategoria('slasher')">Asesinos</button>
+            <button class="btn-blood" style="background:#111; border:1px solid var(--border-dark); font-size:0.75rem; padding:6px 12px;" onclick="filtrarCategoria('cosmico')">Cósmico</button>
+        </div>
+
+        <div id="explore-results-grid" style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px;">
+            </div>
+    </section>
+
+    <section id="view-vip" class="view-section">
+        <div style="text-align: center; padding: 20px 10px;">
+            <i data-lucide="skull" class="ambient-flicker" style="width:60px; height:60px; color:var(--accent-blood); margin-bottom:12px;"></i>
+            <h2 style="font-size:1.4rem; margin-bottom:6px;">Club del Aquelarre VIP</h2>
+            <p style="font-size:0.8rem; color:var(--text-ghost); max-width:280px; margin:0 auto 20px auto;">Desbloquea las cintas clasificadas, transmisiones en vivo desde lugares malditos y audio en máxima resolución.</p>
+            
+            <div class="profile-card" style="text-align:left; border: 1px solid var(--accent-blood);">
+                <h3 style="font-size:1rem; color:white; display:flex; align-items:center; gap:8px;"><i data-lucide="crown" style="color:#eab308;"></i> Acceso Ancestral</h3>
+                <p style="font-size:0.75rem; color:var(--text-ghost); margin:6px 0 12px 0;">Suscripción mensual recurrente sin límites.</p>
+                <div style="font-size:1.5rem; font-weight:900; margin-bottom:12px; color:white;">4.99 USD <span style="font-size:0.8rem; font-weight:400; color:var(--text-ghost);">/ mes</span></div>
+                
+                <button class="btn-blood" style="width:100%; justify-content:center;" onclick="activarMembresiaVIP()">
+                    Pactar Suscripción VIP
+                </button>
+            </div>
+            
+            <p style="font-size:0.65rem; color:var(--text-ghost);">Envía el recibo de pago al administrador del bot para activar tus llaves.</p>
+        </div>
+    </section>
+
+    <section id="view-profile" class="view-section">
+        <div class="profile-card">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+                <div style="width:50px; height:50px; background:#1e1e24; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid var(--accent-blood);">
+                    <i data-lucide="ghost" style="color:white;"></i>
+                </div>
+                <div>
+                    <h3 id="profile-username" style="font-size:1rem;">Víctima Inocente</h3>
+                    <p id="profile-rango" style="font-size:0.75rem; color:var(--accent-blood); font-weight:700;">Nivel de Cordura: 1</p>
+                </div>
+            </div>
+
+            <h4 style="font-size:0.8rem; text-transform:uppercase; margin-bottom:10px; letter-spacing:1px; color:white;">Ritual de Resistencia Diario</h4>
+            
+            <div style="background:rgba(0,0,0,0.4); border:1px solid var(--border-dark); padding:10px; border-radius:8px; display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                <span style="font-size:0.75rem; display:flex; align-items:center; gap:6px;"><i data-lucide="book-open" style="width:14px; color:var(--text-ghost);"></i> Leer 1 Manuscrito Nocturno</span>
+                <input type="checkbox" id="task-read" style="accent-color:var(--accent-blood); transform:scale(1.2);" onclick="completarRitual('read')">
+            </div>
+            <div style="background:rgba(0,0,0,0.4); border:1px solid var(--border-dark); padding:10px; border-radius:8px; display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                <span style="font-size:0.75rem; display:flex; align-items:center; gap:6px;"><i data-lucide="mic" style="width:14px; color:var(--text-ghost);"></i> Escuchar 1 Audio Completo</span>
+                <input type="checkbox" id="task-listen" style="accent-color:var(--accent-blood); transform:scale(1.2);" onclick="completarRitual('listen')">
+            </div>
+
+            <div style="font-size:0.75rem; color:var(--text-ghost); display:flex; align-items:center; justify-content:space-between;">
+                <span>Días Sobrevividos (Racha):</span>
+                <strong style="color:white;" id="profile-racha">0 Días 🔥</strong>
+            </div>
+        </div>
+    </section>
+
+    <div id="audio-player-bar" class="audio-mini-player">
+        <div style="display:flex; align-items:center; gap:10px; flex:1; overflow:hidden;">
+            <i data-lucide="disc" class="ambient-flicker" style="color:var(--accent-blood); width:20px; animation: spin 4s linear infinite;"></i>
+            <div style="overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">
+                <div id="mini-audio-title" style="font-size:0.75rem; font-weight:700;">Ningún archivo cargado</div>
+                <div style="font-size:0.6rem; color:var(--text-ghost);">Psicofonía en reproducción...</div>
+            </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <button id="btn-play-pause" style="background:none; border:none; color:white;" onclick="toggleAudioPlayback()">
+                <i data-lucide="play" style="width:18px;"></i>
+            </button>
+            <button style="background:none; border:none; color:var(--text-ghost);" onclick="cerrarAudioPlayer()">
+                <i data-lucide="x" style="width:16px;"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="modal-lector" class="reader-modal">
+        <div style="display:flex; align-items:center; justify-content:between; width:100%; margin-bottom:20px;">
+            <button class="btn-blood" style="background:#111; padding:6px 12px;" onclick="cerrarLectorModal()"><i data-lucide="arrow-left"></i> Volver</button>
+        </div>
+        <h1 id="lector-titulo" style="font-size:1.4rem; margin-bottom:12px; color:white;"></h1>
+        <div id="lector-meta" style="font-size:0.7rem; color:var(--accent-blood); font-weight:700; margin-bottom:20px;"></div>
+        <div id="lector-cuerpo" style="font-size:0.95rem; line-height:1.7; color:#cbd5e1; text-align:justify; white-space:pre-wrap;"></div>
+    </div>
+
+    <nav class="bottom-nav">
+        <div class="nav-tab active" id="tab-home" onclick="switchView('home')">
+            <i data-lucide="skull"></i><span>La Cripta</span>
+        </div>
+        <div class="nav-tab" id="tab-explore" onclick="switchView('explore')">
+            <i data-lucide="search"></i><span>Explorar</span>
+        </div>
+        <div class="nav-tab" id="tab-vip" onclick="switchView('vip')">
+            <i data-lucide="crown"></i><span>El Pacto</span>
+        </div>
+        <div class="nav-tab" id="tab-profile" onclick="switchView('profile')">
+            <i data-lucide="user"></i><span>Tu Alma</span>
+        </div>
+    </nav>
+
+    <style> @keyframes spin { 100% { transform: rotate(360deg); } } </style>
+
+  <script>
+        /* 🗄️ BASE DE DATOS DE CONTENIDO MOCK (Misterio y Terror) */
+        const CRIPTA_DB = [
+            {
+                id: "pod-1",
+                type: "podcast",
+                title: "Psicofonías en el Psiquiátrico Abandonado",
+                desc: "Grabaciones reales de susurros atrapados entre paredes en ruinas.",
+                category: "paranormal",
+                img: "https://images.unsplash.com/photo-1601513525393-03937766beb3?q=80&w=300",
+                vip: false,
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" // Audio de prueba
+            },
+            {
+                id: "pod-2",
+                type: "podcast",
+                title: "El Destripador del Pantano",
+                desc: "Episodio completo sobre los crímenes sin resolver de 1924.",
+                category: "slasher",
+                img: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?q=80&w=300",
+                vip: true, // Contenido exclusivo
+                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+            },
+            {
+                id: "vid-1",
+                type: "video",
+                title: "Cinta de Seguridad: Pasillo 4B",
+                desc: "Metraje extraído de una cámara de vigilancia donde se ve una sombra humanoide deformar el espacio.",
+                category: "paranormal",
+                img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=300",
+                vip: false
+            },
+            {
+                id: "vid-2",
+                type: "video",
+                title: "Exploración Urbana: Catacumbas Selladas",
+                desc: "Caminamos por túneles restringidos bajo la ciudad hasta que algo rompió nuestra linterna.",
+                category: "cosmico",
+                img: "https://images.unsplash.com/photo-1532003885409-ed84d334f6cc?q=80&w=300",
+                vip: true
+            },
+            {
+                id: "story-1",
+                type: "story",
+                title: "Las Estrellas No Son Lo Que Parecen",
+                desc: "Un astrónomo descodifica un mensaje oculto en el parpadeo estelar que desvela que el cielo está vivo.",
+                category: "cosmico",
+                author: "H.P. Craft",
+                vip: false,
+                body: "Llevaba tres meses analizando el cuadrante de Orión cuando los patrones rítmicos comenzaron a cambiar. Las estrellas no parpadeaban por la atmósfera; se estaban comunicando.\n\nAl transcribir el código binario a frecuencias de sonido audible, mi ordenador emitió un crujido estrepitoso. No era lenguaje matemático. Eran lamentos. Millones de voces ahogándose bajo una presión cósmica insondable.\n\nFue entonces cuando miré por la ventana del observatorio sin el telescopio. Los puntos brillantes ya no estaban fijos. Se movían despacio, organizándose de forma geométrica como un ojo gigantesco devolviéndome la mirada. No parpadeaban... me parpadeaban a mí."
+            },
+            {
+                id: "story-2",
+                type: "story",
+                title: "El Ritmo de la Carne",
+                desc: "Un sonido rítmico en la pared de mi apartamento que copia perfectamente los latidos de mi corazón.",
+                category: "slasher",
+                author: "Anónimo",
+                vip: true,
+                body: "Comenzó el martes pasado. Un golpe suave detrás del armario de mi dormitorio. Toc... Toc... Toc.\n\nTardé dos días en darme cuenta de que el intervalo era idéntico al de mi pulso. Si corría por las escaleras y mi corazón se aceleraba a 110 pulsaciones, el muro golpeteaba con furia frenética. Si lograba calmarme, el sonido se ralentizaba.\n\nAyer por la noche decidí hacer la prueba definitiva: aguanté la respiración y me presioné la carótida para desacelerar mi ritmo cardíaco al mínimo absoluto. El muro se detuvo por completo durante diez angustiosos segundos. Pensé que había ganado.\n\nEntonces, un golpe ensordecedor sacudió toda la habitación desde el techo, seguido de un susurro rasgado pegado a mi oreja: 'Te has saltado un latido'."
+            }
+        ];
+
+        /* 💾 SISTEMA DE ESTADO GLOBAL (Persistencia en LocalStorage) */
+        let state = {
+            currentView: "home",
+            puntos: parseInt(localStorage.getItem('cripta_puntos')) || 0,
+            racha: parseInt(localStorage.getItem('cripta_racha')) || 0,
+            isVip: localStorage.getItem('cripta_vip') === 'true',
+            rituales: JSON.parse(localStorage.getItem('cripta_rituales')) || {
+                date: '',
+                read: false,
+                listen: false,
+                completed: false
+            },
+            audioPlaying: null,
+            audioObject: null
+        };
+
+        /* 👁️ MOTOR DE NAVEGACIÓN (SWITCH VIEW) */
+        function switchView(viewId) {
+            // Quitar clase active de todas las secciones y pestañas
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+
+            // Activar la vista y pestaña seleccionada
+            const targetView = document.getElementById(`view-${viewId}`);
+            const targetTab = document.getElementById(`tab-${viewId}`);
+            
+            if (targetView) targetView.classList.add('active');
+            if (targetTab) targetTab.classList.add('active');
+
+            state.currentView = viewId;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // Efecto háptico sutil si estamos en Telegram
+            triggerHaptic("light");
+        }
+
+        /* 🛠️ RENDERIZADOR DE GALERÍAS AL ESTILO NETFLIX */
+        function renderCriptaContent() {
+            const podcastsRow = document.getElementById('gallery-podcasts');
+            const videosRow = document.getElementById('gallery-videos');
+            const storiesRow = document.getElementById('gallery-stories');
+
+            if (!podcastsRow) return; // Asegurar que el HTML ya cargó
+
+            podcastsRow.innerHTML = '';
+            videosRow.innerHTML = '';
+            storiesRow.innerHTML = '';
+
+            CRIPTA_DB.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card-item';
+                
+                // Estructura de la tarjeta
+                card.innerHTML = `
+                    <div class="card-img-wrapper" onclick="handleCardClick('${item.id}')">
+                        <img class="card-img" src="${item.img}" alt="${item.title}">
+                        ${item.vip ? `<span class="badge-vip">VIP</span>` : ''}
+                        ${item.type === 'podcast' ? `<div class="media-icon-center"><i data-lucide="play" style="width:16px;"></i></div>` : ''}
+                        ${item.type === 'video' ? `<div class="media-icon-center"><i data-lucide="video" style="width:16px;"></i></div>` : ''}
+                    </div>
+                    <div class="card-info" onclick="handleCardClick('${item.id}')">
+                        <div class="card-title">${item.title}</div>
+                        <p style="font-size:0.65rem; color:var(--text-ghost); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.desc}</p>
+                    </div>
+                `;
+
+                // Clasificar en su respectiva galería horizontal
+                if (item.type === 'podcast') podcastsRow.appendChild(card);
+                if (item.type === 'video') videosRow.appendChild(card);
+                if (item.type === 'story') storiesRow.appendChild(card);
+            });
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        /* 🖱️ CONTROL DE CLICKS EN LAS TARJETAS (Verificación VIP) */
+        function handleCardClick(id) {
+            const item = CRIPTA_DB.find(x => x.id === id);
+            if (!item) return;
+
+            // Bloqueo de Muro de Pago VIP
+            if (item.vip && !state.isVip) {
+                triggerHaptic("error");
+                alert("🔒 Archivo Clasificado. Este contenido requiere membresía del 'Club del Aquelarre VIP'.");
+                switchView('vip');
+                return;
+            }
+
+            // Desplegar según el tipo de contenido
+            if (item.type === 'story') {
+                abrirLectorModal(item);
+            } else if (item.type === 'podcast') {
+                iniciarAudioPlayer(item);
+            } else if (item.type === 'video') {
+                triggerHaptic("heavy");
+                alert(`🎬 Abriendo reproductor de video para:\n"${item.title}"\n\n(En un entorno real aquí se incrusta el reproductor nativo SDK de YouTube/Vimeo o archivo MP4 directo).`);
+            }
+        }
+
+        /* 📖 CAPA DE LECTURA NOCTURNA (MANUSCRITOS) */
+        function abrirLectorModal(story) {
+            document.getElementById('lector-titulo').innerText = story.title;
+            document.getElementById('lector-meta').innerText = `ESCRITO POR: ${story.author.toUpperCase()} // CATEGORÍA: ${story.category.toUpperCase()}`;
+            document.getElementById('lector-cuerpo').innerText = story.body;
+            
+            document.getElementById('modal-lector').classList.add('active');
+            triggerHaptic("light");
+        }
+
+        function cerrarLectorModal() {
+            document.getElementById('modal-lector').classList.remove('active');
+        }
+
+        /* 🎧 CONTROLADOR AUDIO MULTIMEDIA FLOTANTE (PODCASTS) */
+        function iniciarAudioPlayer(podcast) {
+            const bar = document.getElementById('audio-player-bar');
+            const title = document.getElementById('mini-audio-title');
+            
+            if (!bar) return;
+
+            // Si hay un audio sonando previo, lo matamos
+            if (state.audioObject) {
+                state.audioObject.pause();
+            }
+
+            state.audioPlaying = podcast;
+            title.innerText = podcast.title;
+            bar.classList.add('active');
+
+            // Instanciar motor de Audio HTML5 nativo
+            state.audioObject = new Audio(podcast.src);
+            state.audioObject.play();
+
+            actualizarBotonAudio(true);
+            triggerHaptic("success");
+        }
+
+        function toggleAudioPlayback() {
+            if (!state.audioObject) return;
+
+            if (state.audioObject.paused) {
+                state.audioObject.play();
+                actualizarBotonAudio(true);
+                triggerHaptic("light");
+            } else {
+                state.audioObject.pause();
+                actualizarBotonAudio(false);
+                triggerHaptic("light");
+            }
+        }
+
+        function actualizarBotonAudio(isPlaying) {
+            const btn = document.getElementById('btn-play-pause');
+            if (!btn) return;
+            btn.innerHTML = isPlaying ? `<i data-lucide="pause" style="width:18px;"></i>` : `<i data-lucide="play" style="width:18px;"></i>`;
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function cerrarAudioPlayer() {
+            if (state.audioObject) {
+                state.audioObject.pause();
+                state.audioObject = null;
+            }
+            document.getElementById('audio-player-bar').classList.remove('active');
+            state.audioPlaying = null;
+            triggerHaptic("light");
+        }
+
+        /* 🔍 FILTROS AVANZADOS Y BUSCADOR (EXPLORAR) */
+        let filtroCategoriaActiva = 'all';
+
+        function filtrarCategoria(cat) {
+            filtroCategoriaActiva = cat;
+            filtrarExploracion();
+        }
+
+        function filtrarExploracion() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const grid = document.getElementById('explore-results-grid');
+            if (!grid) return;
+
+            grid.innerHTML = '';
+
+            const filtrados = CRIPTA_DB.filter(item => {
+                const cumpleQuery = item.title.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query);
+                const cumpleCat = (filtroCategoriaActiva === 'all') || (item.category === filtroCategoriaActiva);
+                return cumpleQuery && cumpleCat;
+            });
+
+            if (filtrados.length === 0) {
+                grid.innerHTML = `<p style="grid-column: span 2; font-size:0.8rem; color:var(--text-ghost); text-align:center; padding:20px;">No se encontraron vestigios de lo que buscas...</p>`;
+                return;
+            }
+
+            filtrados.forEach(item => {
+                const itemGrid = document.createElement('div');
+                itemGrid.style = 'background:var(--bg-card); border:1px solid var(--border-dark); border-radius:8px; overflow:hidden; position:relative;';
+                itemGrid.onclick = () => handleCardClick(item.id);
+                itemGrid.innerHTML = `
+                    <img src="${item.img}" style="width:100%; height:110px; object-fit:cover; filter:brightness(0.6);">
+                    ${item.vip ? `<span class="badge-vip">VIP</span>` : ''}
+                    <div style="padding:8px;">
+                        <h4 style="font-size:0.75rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.title}</h4>
+                        <span style="font-size:0.6rem; color:var(--accent-blood); text-transform:uppercase; font-weight:bold;">${item.type}</span>
+                    </div>
+                `;
+                grid.appendChild(itemGrid);
+            });
+        }
+
+        /* 🏆 SISTEMA DE GAMIFICACIÓN (RITUALES, RACHAS Y CONFETI) */
+        function verificarRenovacionDiariaRituales() {
+            const hoy = new Date().toDateString();
+            if (state.rituales.date !== hoy) {
+                state.rituales = {
+                    date: hoy,
+                    read: false,
+                    listen: false,
+                    completed: false
+                };
+                localStorage.setItem('cripta_rituales', JSON.stringify(state.rituales));
+            }
+            
+            // Sincronizar checkboxes visuales en el perfil
+            document.getElementById('task-read').checked = state.rituales.read;
+            document.getElementById('task-listen').checked = state.rituales.listen;
+            
+            // Deshabilitar si el día ya se bloqueó como resuelto
+            if (state.rituales.completed) {
+                document.getElementById('task-read').disabled = true;
+                document.getElementById('task-listen').disabled = true;
+            }
+        }
+
+        function completarRitual(tipo) {
+            if (state.rituales.completed) return;
+
+            state.rituales[tipo] = document.getElementById(`task-${tipo}`).checked;
+            localStorage.setItem('cripta_rituales', JSON.stringify(state.rituales));
+            triggerHaptic("light");
+
+            // Condición Maestra: Comprobar el combo de retos resuelto
+            if (state.rituales.read && state.rituales.listen && !state.rituales.completed) {
+                state.rituales.completed = true;
+                localStorage.setItem('cripta_rituales', JSON.stringify(state.rituales));
+                
+                // Sumar Racha y Puntos
+                state.racha += 1;
+                state.puntos += 100; // Premio gordo
+                
+                localStorage.setItem('cripta_racha', state.racha);
+                localStorage.setItem('cripta_puntos', state.puntos);
+
+                // Actualizar UI instantáneamente
+                actualizarDatosUI();
+                document.getElementById('task-read').disabled = true;
+                document.getElementById('task-listen').disabled = true;
+
+                // Vibración Háptica de éxito total
+                triggerHaptic("success");
+
+                // 🎉 ¡EXPLOSIÓN DE CONFETI DE CELEBRACIÓN DE FONDO!
+                lanzarConfetiMisterio();
+
+                setTimeout(() => {
+                    alert("💀 ¡RITUAL DIARIO COMPLETADO! Tu alma resiste una noche más. Has salvado tu racha (+1 Día) y ganas 100 puntos de cordura.");
+                }, 400);
+            }
+        }
+
+        function lanzarConfetiMisterio() {
+            if (typeof confetti !== 'undefined') {
+                // Ráfaga oscura/sangre personalizada desde la izquierda
+                confetti({
+                    particleCount: 80,
+                    spread: 60,
+                    origin: { x: 0, y: 0.8 },
+                    colors: ['#b30000', '#000000', '#4a0404', '#e2e8f0']
+                });
+                // Ráfaga desde la derecha
+                setTimeout(() => {
+                    confetti({
+                        particleCount: 80,
+                        spread: 60,
+                        origin: { x: 1, y: 0.8 },
+                        colors: ['#b30000', '#000000', '#4a0404', '#e2e8f0']
+                    });
+                }, 250);
+            }
+        }
+
+        /* 👑 COMPRA SIMULADA DE MEMBRESÍA VIP */
+        function activarMembresiaVIP() {
+            triggerHaptic("success");
+            state.isVip = true;
+            localStorage.setItem('cripta_vip', 'true');
+            alert("🔮 ¡PACTO COMPLETADO! Has recibido las llaves VIP de la Cripta. Ahora puedes consumir todas las cintas restringidas.");
+            renderCriptaContent(); // Recargar portadas sin candados
+            filtrarExploracion();
+        }
+
+        /* 📳 HELPER DE FEEDBACK HÁPTICO PARA TELEGRAM */
+        function triggerHaptic(type) {
+            // Verifica si está abierto dentro del WebApp SDK nativo de Telegram
+            if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
+                const haptic = window.Telegram.WebApp.HapticFeedback;
+                if (type === "light") haptic.impactOccurred("light");
+                if (type === "heavy") haptic.impactOccurred("heavy");
+                if (type === "success") haptic.notificationOccurred("success");
+                if (type === "error") haptic.notificationOccurred("error");
+            }
+        }
+
+        /* 🔄 ACTUALIZADOR GENERAL DE INTERFAZ DE USUARIO */
+        function actualizarDatosUI() {
+            document.getElementById('user-puntos').innerText = state.puntos;
+            document.getElementById('profile-racha').innerText = `${state.racha} Días 🔥`;
+            
+            // Cambiar dinámicamente los rangos del perfil según sus puntos acumulados
+            const rangoEl = document.getElementById('profile-rango');
+            const usernameEl = document.getElementById('profile-username');
+            
+            if (state.puntos >= 500) {
+                if (rangoEl) rangoEl.innerText = "Nivel de Cordura: Máximo (Ente Demoniaco) 👁️";
+                if (usernameEl) usernameEl.innerText = "Sacerdote Ocultista";
+            } else if (state.puntos >= 200) {
+                if (rangoEl) rangoEl.innerText = "Nivel de Cordura: 5 (Investigador Paranormal)";
+                if (usernameEl) usernameEl.innerText = "Cazador de Sombras";
+            } else {
+                if (rangoEl) rangoEl.innerText = "Nivel de Cordura: 1";
+                if (usernameEl) usernameEl.innerText = "Víctima Inocente";
+            }
+        }
+
+        /* 🚀 ARRANQUE INICIAL AL CARGAR EL DOM */
+        document.addEventListener("DOMContentLoaded", () => {
+            // 1. Cargar contenidos en las galerías tipo carrusel
+            renderCriptaContent();
+            
+            // 2. Ejecutar filtros base en la sección explorar
+            filtrarExploracion();
+            
+            // 3. Revisar candados de tiempo y estado diario de tareas
+            verificarRenovacionDiariaRituales();
+            
+            // 4. Sincronizar marcadores del perfil
+            actualizarDatosUI();
+
+            // 5. Instanciar iconos Lucide vectoriales limpios
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+            
+            // 6. Si corre en Telegram, expandir la Web App completa
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.expand();
+            }
+        });
+    </script>
+</body>
+</html>
